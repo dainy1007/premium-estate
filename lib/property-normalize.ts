@@ -7,7 +7,7 @@ export function sanitizePropertyArea(value: unknown) {
   return clean(value).replace(/(\d+(?:\.\d+)?)F㎡/g, "$1㎡").replace(/전용\s*(\d+(?:\.\d+)?)F\b/g, "전용 $1㎡").replace(/전용(\d+(?:\.\d+)?)㎡/g, "전용 $1㎡");
 }
 function withSquareMeter(value: unknown) { const text=sanitizePropertyArea(value); if(!text)return ""; if(/㎡|평/.test(text))return text; if(/^[\d,.]+$/.test(text))return `${text}㎡`; return text; }
-function buildDisplayArea(property: Property) { const contract=withSquareMeter(property.contract_area),exclusive=withSquareMeter(property.exclusive_area); if(contract&&exclusive)return `계약 ${contract} / 전용 ${exclusive}`; if(contract)return `계약 ${contract}`; if(exclusive)return `전용 ${exclusive}`; return withSquareMeter(property.area); }
+function buildDisplayArea(property: Property) { const manualArea=withSquareMeter(property.area); if(String(property.description??"").includes("<!--PROPERTY_ADMIN_META:")&&manualArea)return manualArea; const contract=withSquareMeter(property.contract_area),exclusive=withSquareMeter(property.exclusive_area); if(contract&&exclusive)return `계약 ${contract} / 전용 ${exclusive}`; if(contract)return `계약 ${contract}`; if(exclusive)return `전용 ${exclusive}`; return withSquareMeter(property.area); }
 
 export function deriveLocationFromAddress(value: unknown) {
   const address=clean(value); if(!address)return "";
