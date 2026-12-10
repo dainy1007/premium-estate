@@ -91,6 +91,30 @@ function normalizedBuildingAddress(value: string | null | undefined) {
 export async function getSameAddressProperties(id: number, address?: string | null) {
   const base = normalizedBuildingAddress(address);
   if (!base) return [];
-  const { data } = await supabase.from("properties").select("*, property_images(*)").neq("id", id).order("created_at", { ascending:false }).limit(100);
-  return ((data ?? []) as Property[]).filter((p) => isPublicProperty(p) && p.listing_status !== "completed" && normalizedBuildingAddress(p.address) === base).map(applyVerifiedSaleInfo).slice(0, 6);
+  // Keep the existing 100-row search window and address normalization.
+  // Fetch full records and image metadata only for the six selected matches.
+  const { data: candidates, error: candidateError } = await supabase
+    .from("properties")
+    .select("id,address,is_hidden,listing_status")
+    .neq("id", id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (candidateError || !candidates) return [];
+  const ids = candidates
+    .filter((p) => p.is_hidden !== true && p.listing_status !== "completed" && normalizedBuildingAddress(p.address) === base)
+    .slice(0, 6)
+    .map((p) => p.id);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("properties")
+    .select("*, property_images(*)")
+    .in("id", ids);
+  if (error || !data) return [];
+  const byId = new Map((data as Property[]).map((p) => [p.id, p]));
+  return ids.flatMap((id) => {
+    const p = byId.get(id);
+    return p && isPublicProperty(p) && p.listing_status !== "completed" && normalizedBuildingAddress(p.address) === base
+      ? [applyVerifiedSaleInfo(p)]
+      : [];
+  });
 }
