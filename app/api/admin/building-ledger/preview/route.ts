@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parkingCountFromTitle } from "@/lib/building-ledger-parking";
 import { isTemporaryBuildingLedgerError, parseBuildingLedgerHubResponse } from "@/lib/building-ledger-response";
 
 export const runtime = "nodejs";
@@ -46,11 +47,10 @@ async function fetchLedger(address:string){
   const list:LedgerItem[]=parsed.list;
   if(!list.length)throw new Error("BUILDING_LEDGER_NO_RESULT");
   const item=list.find(v=>text(v.mainAtchGbCdNm).includes("주건축물"))||list[0];
-  const parkingTotal=Number(item.indrMechUtcnt||0)+Number(item.oudrMechUtcnt||0)+Number(item.indrAutoUtcnt||0)+Number(item.oudrAutoUtcnt||0);
   return{
    buildingName:text(item.bldNm),buildingUse:text(item.mainPurpsCdNm),structure:text(item.strctCdNm),approvalDate:formatApprovalDate(item.useAprDay),
    totalFloor:text(item.grndFlrCnt),undergroundFloor:text(item.ugrndFlrCnt),landArea:text(item.platArea),floorArea:text(item.archArea),totalArea:text(item.totArea),
-   coverageRatio:text(item.bcRat),floorAreaRatio:text(item.vlRat),parkingCount:text(item.totPkngCnt)||String(parkingTotal||""),elevatorCount:text(item.rideUseElvtCnt),
+   coverageRatio:text(item.bcRat),floorAreaRatio:text(item.vlRat),parkingCount:parkingCountFromTitle(item),elevatorCount:text(item.rideUseElvtCnt),
    householdCount:text(item.hhldCnt),unitCount:text(item.hoCnt)||text(item.fmlyCnt),roadAddress:text(item.newPlatPlc),jibunAddress:text(item.platPlc)
   };
  }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parkingCountFromTitle } from "@/lib/building-ledger-parking";
 import { createClient } from "@supabase/supabase-js";
 import { buildDescriptionWithAdminMeta, parseAdminMeta } from "@/lib/property-admin-meta";
 import { isTemporaryBuildingLedgerError, parseBuildingLedgerHubResponse } from "@/lib/building-ledger-response";
@@ -168,7 +169,6 @@ async function fetchLedger(address: string) {
   if (!list.length) throw new BuildingLedgerError("BUILDING_LEDGER_NO_RESULT", 404);
   const dongMatch = unit.dong ? list.find(v => sameUnit(v.dongNm, unit.dong) || sameUnit(v.bldNm, unit.dong) || text(v.bldNm).includes(`${unit.dong}동`) || text(v.bldNm).includes(`제${unit.dong}동`)) : undefined;
   const item = dongMatch || list.find(v => text(v.mainAtchGbCdNm).includes("주건축물")) || list[0];
-  const parkingTotal = Number(item.indrMechUtcnt || 0) + Number(item.oudrMechUtcnt || 0) + Number(item.indrAutoUtcnt || 0) + Number(item.oudrAutoUtcnt || 0);
   const registryKind = [item.regstrKindCdNm, item.regstrGbCdNm, item.regstrKindNm, item.regstrGbNm].map(text).filter(Boolean).join(" ");
   const buildingLabel = [text(item.bldNm), text(item.dongNm), text(item.mainAtchGbCdNm)].filter(Boolean).join(" ");
   const generalBuilding = /일반/u.test(registryKind) || Boolean(unit.dong && dongMatch && /주건축물/u.test(buildingLabel) && !/집합/u.test(registryKind));
@@ -177,7 +177,7 @@ async function fetchLedger(address: string) {
     buildingName: text(item.bldNm), buildingUse: text(item.mainPurpsCdNm), mainPurpose: text(item.mainPurpsCdNm),
     structure: text(item.strctCdNm), approvalDate: formatApprovalDate(item.useAprDay), totalFloor: text(item.grndFlrCnt),
     undergroundFloor: text(item.ugrndFlrCnt), landArea: text(item.platArea), floorArea: text(item.archArea), totalArea: text(item.totArea),
-    coverageRatio: text(item.bcRat), floorAreaRatio: text(item.vlRat), parkingCount: text(item.totPkngCnt) || String(parkingTotal || ""),
+    coverageRatio: text(item.bcRat), floorAreaRatio: text(item.vlRat), parkingCount: parkingCountFromTitle(item),
     elevatorCount: text(item.rideUseElvtCnt), householdCount: text(item.hhldCnt), unitCount: text(item.hoCnt) || text(item.fmlyCnt),
     roadAddress: text(item.newPlatPlc), jibunAddress: text(item.platPlc)
   };
