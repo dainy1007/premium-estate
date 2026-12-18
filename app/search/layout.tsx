@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "매물 검색",
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function SearchLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return children;
+  return <>{children}<Footer /></>;
 }

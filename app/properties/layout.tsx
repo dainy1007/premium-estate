@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Footer from "@/components/Footer";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.baekjohd.com";
 
@@ -35,5 +36,5 @@ export const metadata: Metadata = {
 };
 
 export default function PropertiesLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <>{children}<Footer /></>;
 }
